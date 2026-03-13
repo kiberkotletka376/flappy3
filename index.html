@@ -1,0 +1,152 @@
+<!DOCTYPE html><html><head><title>Flappy bird</title><meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui=1"><meta charset="UTF-8"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content=""><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon64.png"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" type="image/png" sizes="32x32" href="icon32.png"><link rel="icon" type="image/png" sizes="16x16" href="icon16.png"><style>html,body {
+  margin: 0;
+  padding: 0;
+  background-color: #000;
+  overflow:hidden;
+  font-family: Verdana;
+}
+.noselect {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+#canvaswrapper {
+  text-align: center ;
+}
+</style><style>@font-face { font-family: "BitCell" ; src: url("fonts/BitCell.ttf") format("truetype"); }</style><script>window.fonts = ["BitCell"]</script></head><body class="noselect custom-cursor" oncontextmenu="return false;"><div id="canvaswrapper"></div><script type="text/javascript">var resources = {"images":[{"file":"icon.png","version":0,"size":0,"properties":{}}],"assets":[],"maps":{},"sounds":[],"music":[]};
+var graphics = "M1";
+
+</script><script type="text/javascript">var orientation = 'any' ;
+var aspect = 'free' ;
+var ms_libs = [] ;
+window.skip_service_worker = true;
+window.exported_project = true;
+window.ms_use_server = false ;
+</script><script src="compiler.js"></script><script src="parser.js"></script><script src="processor.js"></script><script src="program.js"></script><script src="routine.js"></script><script src="runner.js"></script><script src="token.js"></script><script src="tokenizer.js"></script><script src="transpiler.js"></script><script src="microengine.js"></script></body><script type="text/javascript">//
+//
+// The game is started with the code below.
+// Once you have received the "started" signal (see below),
+// you can do the following:
+// 1) Inject functions or objects into the global context of the microStudio engine, example:
+//
+//   window.player.setGlobal("special_callback",function(x) { console.info(x) }) ;
+//   // Your microScript code can now call the "special_callback" function
+//
+// 2) Call microScript global functions from your JavaScript code, example:
+//
+//   window.player.call("call_me_from_javascript",[10,1000]) ;
+//   // arguments to the function call are provided as an array
+//
+// 3) Run a microScript code snippet from your JavaScript code, example:
+//
+//   window.player.exec("player.position_x = 50",function(result) { console.log(result) ; }) ;
+//
+
+window.addEventListener("load",function() {
+  window.player = new Player(function(event) {
+    if (event.name == "started") {
+      // signal that the game is started
+    }
+    else if (event.name == "log") {
+      // console.info(event.data) ;
+    }
+  }) ;
+  document.body.focus() ;
+}) ;
+
+</script><script id="code" type="text/x-microscript">
+
+
+// file: main.ms
+function()
+init = function()
+  // Инициализируем всё без использования var, чтобы избежать конфликтов
+  bird = object
+    y = 0
+    vy = 0
+    size = 10
+  end
+  
+  pipes = []
+  score = 0
+  game_over = false
+  gap = 45
+  timer = 0
+end
+
+update = function()
+  if game_over then
+    // Для телефона: touch.press — это нажатие на экран
+    if touch.press or mouse.press then init() end
+    return
+  end
+
+  // Физика птицы
+  bird.vy -= 0.15
+  if touch.press or mouse.press then bird.vy = 2.5 end
+  bird.y += bird.vy
+
+  // Создание новых труб
+  timer += 1
+  if timer % 100 == 0 then
+    local new_pipe = object
+      x = 110
+      h = (random.next() * 80) - 40
+    end
+    pipes.push(new_pipe)
+  end
+
+  // Обработка труб
+  for i = pipes.length-1 to 0 step -1
+    local p = pipes[i]
+    p.x -= 1.2
+    
+    // Проверка столкновения (Птица на x = -50)
+    if p.x < -40 and p.x > -65 then
+      if bird.y + 4 > p.h + gap/2 or bird.y - 4 < p.h - gap/2 then 
+        game_over = true 
+      end
+    end
+    
+    // Удаление труб за экраном
+    if p.x < -120 then 
+      pipes.removeAt(i)
+      score += 1
+    end
+  end
+
+  // Проверка падения или вылета вверх
+  if bird.y > 100 or bird.y < -100 then game_over = true end
+end
+
+draw = function()
+  // Рисуем небо
+  screen.clear("#4EC0CA") 
+  
+  // Рисуем трубы
+  for p in pipes
+    screen.fillRect(p.x, p.h + gap/2 + 50, 20, 100, "rgb(115, 191, 46)")
+    screen.fillRect(p.x, p.h - gap/2 - 50, 20, 100, "rgb(115, 191, 46)")
+  end
+  
+  // Рисуем птицу (желтый квадрат)
+  screen.fillRect(-50, bird.y, bird.size, bird.size, "yellow")
+  
+  // Счёт
+  screen.drawText(score, 0, 85, 20, "white")
+  
+  // Экран проигрыша
+  if game_over then 
+    screen.fillRect(0, 0, 160, 50, "rgba(0,0,0,0.6)")
+    screen.drawText("GAME OVER", 0, 10, 15, "white")
+    screen.drawText("TAP TO RESTART", 0, -10, 10, "#DDD")
+  end
+end
+
+end()
+
+
+</script></html>
